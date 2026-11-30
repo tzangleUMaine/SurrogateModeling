@@ -15,7 +15,7 @@ from torch import nn as tnn
 # root), silently scattering plots into the wrong place. See the identical
 # fix in single_fidelity_kan_helpers.py for how this actually bit us.
 _DEFAULT_PLOT_DIR = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "figures", "nn_comparisons"
+    os.path.dirname(os.path.abspath(mfs.__file__)), "figures", "nn_comparisons"
 )
 
 

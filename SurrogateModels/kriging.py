@@ -193,22 +193,33 @@ class DiffKriging(Kriging):
 
     def calculate_hyper_params(self):
 
-        # Set initial guess to 1 for all variables
-        x0 = np.ones(self.d * 2 + 1, dtype=float)
-        x0[self.d : -1] = 2
-
         # Set Bounds
         bounds = [(-3, 3)] * self.d  # Bounds for theta values
         bounds = bounds + [(1, 2)] * self.d  # Bounds for p values
         bounds = bounds + [(1e-3, None)]  # Bounds for scale factor
 
-        # Run the optimizer for the lbfgs
-        logger = MinimizeLogger(self._objective_function)
-        result, _ = logger.run(x0, method="L-BFGS-B", bounds=bounds)
+        # Keep the best of several starts, as Kriging does. A single start at
+        # log10(theta) = 1 fails in high dimensions: with x in [-1, 1], theta = 10
+        # makes every sample uncorrelated, the likelihood is flat there, and
+        # L-BFGS-B stops after a few steps without fitting the difference.
+        best_res = None
+        for start in THETA_STARTS:
+            x0 = np.full(self.d * 2 + 1, start, dtype=float)
+            x0[self.d : -1] = 2  # p
+            x0[-1] = 1  # scale factor
+            logger = MinimizeLogger(self._objective_function)
+            res, _ = logger.run(x0, method="L-BFGS-B", bounds=bounds)
+            if best_res is None or res.fun < best_res.fun:
+                best_res = res
+                self.iter = logger.iter
 
-        theta_opt = 10 ** result.x[: self.d]
-        p_opt = result.x[self.d : -1]
-        scale_factor_opt = result.x[-1]
+        theta_opt = 10 ** best_res.x[: self.d]
+        p_opt = best_res.x[self.d : -1]
+        scale_factor_opt = best_res.x[-1]
+
+        # calculate_mle sets self.y on every call, so it holds the last value
+        # the optimizer tried; reset it to the chosen scale factor
+        self.y = self.yh - scale_factor_opt * self.yl
         return theta_opt, p_opt, scale_factor_opt
 
     def _objective_function(self, vars):

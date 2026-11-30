@@ -35,9 +35,12 @@ def generate_mf_nn_model_comparisons(
     wd_lf=1e-6,
     lr_mf=1e-4,
     wd_mf=1e-6,
+    solve_linear=False,
     bounds=None,
     output_file="mf_nn_model_comparison_output.csv",
 ):
+    # solve_linear starts the composite's linear path at the least-squares fit
+    # of the HF data on [x, y_lf], so the nonlinear path only learns the rest
     # Start fresh lists per call; pass existing lists to extend them instead
     points = [] if points is None else points
     model_error = [] if model_error is None else model_error
@@ -101,6 +104,7 @@ def generate_mf_nn_model_comparisons(
                     scale_input=True,
                     scale_output=True,
                     lf_model=lf_model,
+                    solve_linear=solve_linear,
                 )
 
             # Includes the shared LF network's training, since each model depends on it

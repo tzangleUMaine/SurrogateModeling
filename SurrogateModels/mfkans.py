@@ -22,7 +22,6 @@ import mfsnn
 import data_handler
 import csv
 
-
 # torch.linalg.lstsq on CUDA only implements the 'gels' driver, which requires
 # a full-rank input matrix and raises torch.linalg.LinAlgError the moment one
 # isn't -- common whenever a fit batch is small relative to a KAN's grid/width
@@ -42,9 +41,7 @@ def _lstsq_with_cpu_fallback(*args, **kwargs):
     try:
         return _torch_linalg_lstsq(*args, **kwargs)
     except torch.linalg.LinAlgError:
-        device = next(
-            (a.device for a in args if isinstance(a, torch.Tensor)), None
-        )
+        device = next((a.device for a in args if isinstance(a, torch.Tensor)), None)
         cpu_args = [a.cpu() if isinstance(a, torch.Tensor) else a for a in args]
         cpu_kwargs = {
             k: (v.cpu() if isinstance(v, torch.Tensor) else v)
@@ -55,7 +52,8 @@ def _lstsq_with_cpu_fallback(*args, **kwargs):
             return result
         return torch.return_types.linalg_lstsq(
             tuple(
-                getattr(result, f).to(device) for f in ("solution", "residuals", "rank", "singular_values")
+                getattr(result, f).to(device)
+                for f in ("solution", "residuals", "rank", "singular_values")
             )
         )
 
@@ -71,7 +69,9 @@ torch.linalg.lstsq = _lstsq_with_cpu_fallback
 def _global_rng_restored():
     np_state = np.random.get_state()
     py_state = random.getstate()
-    devices = list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []
+    devices = (
+        list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []
+    )
     try:
         with torch.random.fork_rng(devices=devices):
             yield
@@ -261,6 +261,7 @@ class KANModel(kan.KAN, model.Model):
             name=name, color=color_train, label=label_train, ax=ax
         )
         ax = self.plot_test_error(name=name, color=color_test, label=label_test, ax=ax)
+        ax.set_yscale("log")
         return ax
 
     def plot_test_error(self, name="Model Error", color="black", label="test", ax=None):
@@ -482,8 +483,8 @@ class CompositeKANModel(kan.KAN, model.Model):
     def plot_fit_error(
         self,
         name="Model Error",
-        color_train="black",
-        color_test="blue",
+        color_train="blue",
+        color_test="black",
         label_train="train",
         label_test="test",
         ax=None,
@@ -492,6 +493,7 @@ class CompositeKANModel(kan.KAN, model.Model):
             name=name, color=color_train, label=label_train, ax=ax
         )
         ax = self.plot_test_error(name=name, color=color_test, label=label_test, ax=ax)
+        ax.set_yscale("log")
         return ax
 
     def plot_test_error(self, name="Model Error", color="black", label="test", ax=None):

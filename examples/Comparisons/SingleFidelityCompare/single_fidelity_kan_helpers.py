@@ -16,7 +16,7 @@ from SurrogateModels import mfkans
 # into examples/Comparisons/examples/figures/kan_comparisons/ for an entire
 # sweep run before anyone noticed, since save_plot never raises either way.
 _DEFAULT_PLOT_DIR = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "figures", "kan_comparisons"
+    os.path.dirname(os.path.abspath(mfs.__file__)), "figures", "kan_comparisons"
 )
 
 
